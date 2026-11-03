@@ -1,11 +1,11 @@
-﻿using System.Xml;
-
-namespace Syslog_Remote_Store
+﻿namespace Syslog_Remote_Store
 {
   public static class UI
   {
     // Constant variables
     private const int _LEFT_PADDING = 2;
+    private const ConsoleColor _HEADING_TEXT = ConsoleColor.Black;
+    private const ConsoleColor _HEADING_BACKGROUND = ConsoleColor.White;
 
     // Private variables
     private static ConsoleColor s_debugColour = ConsoleColor.DarkBlue;
@@ -18,25 +18,49 @@ namespace Syslog_Remote_Store
     // Internal variables
     internal static int? s_windowWidth;
 
-    // Static functions
+    // Functionality
     internal static void UpdateWindowConstraint()
     {
       s_windowWidth = Console.WindowWidth - _LEFT_PADDING;
       for (int i = 0; i < s_windowWidth; i++) s_clearString += " ";
     }
 
-    internal static void MainMenu()
+    internal static void DisplayComponents(ConsoleComponent[] components)
     {
-      Console.Clear();
-      DrawOver(1, _LEFT_PADDING, " Syslog Remote Store / Main Menu ", ConsoleColor.DarkBlue, ConsoleColor.White);
+      foreach (ConsoleComponent component in components) component.Write();
+    }
 
-      DrawOver(3, _LEFT_PADDING, "1 - Start with current settings", ConsoleColor.White);
-      DrawOver(4, _LEFT_PADDING, "2 - Modify settings", ConsoleColor.White);
-      DrawOver(5, _LEFT_PADDING, "3 - Load settings from file", ConsoleColor.White);
+    private static void DisplayMenuInstructions(int activeMenuItems)
+    {
+      new ConsoleComponent()
+        .TextColour(ConsoleColor.Cyan)
+        .Row(activeMenuItems + 4)
+        .Text("Arrow keys to navigate, Enter to confirm or Q to quit")
+        .Write();
+    }
+    internal static ConsoleComponent[] ComposeMainMenu()
+    {
+      new ConsoleComponent()
+        .Text(" Syslog remote store / Main menu ")
+        .TextColour(_HEADING_TEXT)
+        .BackgroundColour(_HEADING_BACKGROUND)
+        .Write();
 
-      DrawOver(7, _LEFT_PADDING, "(1-3)", ConsoleColor.Cyan);
+      ConsoleComponent[] components = {
+        new ConsoleComponent()
+          .Text("Start with current settings")
+          .Row(3)
+          .Active(),
+        new ConsoleComponent()
+          .Text("Modify settings")
+          .Row(4),
+        new ConsoleComponent()
+          .Text("Load settings from file")
+          .Row(5)
+      };
+      DisplayMenuInstructions(components.Length);
 
-      DrawOver(Console.WindowHeight-1, _LEFT_PADDING, "CTRL + C to quit", ConsoleColor.Blue);
+      return components;
     }
     internal static void Settings()
     {
@@ -107,7 +131,7 @@ namespace Syslog_Remote_Store
 
       DrawOver(Console.WindowHeight - 1, _LEFT_PADDING, "CTRL + C to quit", ConsoleColor.Blue);
     }
-    internal static void SetColour(int index, ConsoleColor selection) 
+    internal static void SetColour(int index, ConsoleColor selection)
     {
       switch (index)
       {

@@ -1,41 +1,95 @@
-﻿using System.Drawing;
-
-namespace Syslog_Remote_Store
+﻿namespace Syslog_Remote_Store
 {
   internal static class ProgramState
   {
     private static bool s_running = true;
     private static bool s_inMenu = true;
 
+    private static int s_menuSelection = 1;
+
     static void Main()
     {
-      while (s_running) Run();
-    }
+      Console.CursorVisible = false;
 
-    internal static void Run()
-    {
-      if (UI.s_windowWidth != Console.WindowWidth) UI.UpdateWindowConstraint();
-      while (s_inMenu) RunMenu();
-    }
+      ConsoleComponent[] components = UI.ComposeMainMenu();
+      UI.DisplayComponents(components);
 
-    private static void RunMenu()
-    {
-      UI.MainMenu();
-      int currentMenu = UI.GetMenuInput(1, 3, 9);
-
-      switch (currentMenu)
+      while (s_running)
       {
-        case 1:
-          s_inMenu = false;
-          break;
-        case 2:
-          RunSettings();
-          break;
-        case 3:
-          LoadSettings();
-          break;
+        if (UI.s_windowWidth != Console.WindowWidth) UI.UpdateWindowConstraint();
+        if (s_inMenu) s_menuSelection = Navigate(components, s_menuSelection);
       }
+
+      Console.Clear();
+      new ConsoleComponent()
+        .Text("Goodbye \n")
+        .Row(1)
+        .TextColour(ConsoleColor.Blue)
+        .Write();
     }
+    internal static int Navigate(ConsoleComponent[] components, int selectionIndex)
+    {
+      string input;
+      bool stop = false;
+
+      while (!stop)
+      {
+        while (!Console.KeyAvailable) continue;
+        input = Console.ReadKey(true).Key.ToString();
+        if (input != "UpArrow" && input != "DownArrow" && input != "Enter" && input != "Q")
+        {
+          new ConsoleComponent()
+            .Text($"Input must be an up/down arrow or enter. got {input}")
+            .TextColour(ConsoleColor.Red)
+            .Row(Console.WindowHeight - 2)
+            .Write();
+          continue;
+        }
+        else
+        {
+          switch (input)
+          {
+            case "UpArrow":
+              if (selectionIndex == 1)
+              {
+                components[selectionIndex - 1].Inactive().Write();
+                components[components.Length - 1].Active().Write();
+                selectionIndex = components.Length;
+              }
+              else
+              {
+                components[selectionIndex - 1].Inactive().Write();
+                components[selectionIndex - 2].Active().Write();
+                selectionIndex -= 1;
+              }
+              break;
+            case "DownArrow":
+              if (selectionIndex == components.Length) {
+                components[selectionIndex - 1].Inactive().Write();
+                components[0].Active().Write();
+                selectionIndex = 1;
+              }
+              else
+              {
+                components[selectionIndex - 1].Inactive().Write();
+                components[selectionIndex].Active().Write();
+                selectionIndex += 1;
+              }
+              break;
+            case "Enter":
+              stop = true;
+              break;
+            case "Q":
+              s_running = false;
+              s_inMenu = false;
+              stop = true;
+              break;
+          }
+        }
+      }
+      return selectionIndex;
+    }
+    
     private static void RunSettings()
     {
       UI.Settings();
