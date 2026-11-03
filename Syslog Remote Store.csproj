@@ -13,10 +13,4 @@
     <EmbeddedResource Remove="Specification\**" />
     <None Remove="Specification\**" />
   </ItemGroup>
-
-  <ItemGroup>
-    <Reference Include="StellarUIcore">
-      <HintPath>Deps\StellarUIcore.dll</HintPath>
-    </Reference>
-  </ItemGroup>
 </Project>
