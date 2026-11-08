@@ -1,4 +1,5 @@
 ﻿global using Spectre.Console;
+using System.Net.Sockets;
 
 namespace Syslog_Remote_Store
 {
@@ -9,28 +10,78 @@ namespace Syslog_Remote_Store
 
   internal static class App
   {
-    internal static string s_filepath = "./config.txt";
-
-    static void Main()
+    internal static string s_configFilePath = "./config.txt";
+    private static List<string> s_recentLogs = new List<string>();
+    static async Task Main()
     {
       while (!Menu.s_appRunning && !Menu.s_isQuitting)
       {
         if (Menu.s_inMainMenu) Menu.RunMainMenu();
         else Menu.NavigateMenus();
       }
-      
-      while (Menu.s_appRunning && !Menu.s_isQuitting)
+
+      if (Menu.s_appRunning && !Menu.s_isQuitting)
       {
-        TickApp();
-        if (InputAvailable()) ProcessInput();
+        AnsiConsole.MarkupLine($"[Yellow]Starting listener(s)[/]\n");
+        ConnectionManager.StartListeners();
+        Console.Clear();
       }
 
-      if(Menu.s_isQuitting) AnsiConsole.MarkupLine($"Goodbye\n");
+      Markup hint = new Markup("TODO: add hint");
+      Table connectionOverview = new Table()
+        .Expand()
+        .AddColumn("Protocol")
+        .AddColumn("IP Address")
+        .AddColumn("IP Version")
+        .AddColumn("Port")
+        .AddColumn("Messages");
+      Table messageOverview = new Table()
+        .Expand()
+        .AddColumn("Received messages");
+      Rows rootLayout = new Rows(hint, connectionOverview, messageOverview);
+
+      if (Menu.s_appRunning && !Menu.s_isQuitting) {
+        AnsiConsole.Live(rootLayout).Start(ctx =>
+        {
+          while (Menu.s_appRunning && !Menu.s_isQuitting)
+          {
+            if (InputAvailable()) ProcessInput();
+            else TickApp();
+
+            connectionOverview.Rows.Clear();
+            foreach (Connection connection in ConnectionManager.s_connections)
+            {
+              connectionOverview.AddRow(
+                  connection.connectionType,
+                  connection.ipAddress.ToString(),
+                  connection.ipAddress.AddressFamily == AddressFamily.InterNetworkV6 ? "[blue]IPv6[/]" : "[green]IPv4[/]",
+                  connection.port.ToString(),
+                  connection.messages.Count.ToString()
+              );
+            }
+
+            if (ConnectionManager.s_logs.TryDequeue(out string? newLog))
+            {
+              s_recentLogs.Add(Markup.Escape(newLog).Substring(0, newLog.Length+1));
+              while (s_recentLogs.Count() > 10)
+              {
+                s_recentLogs.RemoveAt(0);
+                messageOverview.Rows.RemoveAt(0);
+              }
+              messageOverview.AddRow(s_recentLogs.Last());
+            }
+            Thread.Sleep(50);
+            ctx.Refresh();
+          }
+        });
+      }
+
+      if (Menu.s_isQuitting) AnsiConsole.MarkupLine($"Goodbye\n");
     }
 
     private static void TickApp()
     {
-      // Data to constantly update
+
     }
     private static bool InputAvailable()
     {
@@ -42,6 +93,10 @@ namespace Syslog_Remote_Store
     {
       // Process the user's input
       // Provide a way for the user to return to main menu
+    }
+    internal static void ReceivedNewMessage(string message)
+    {
+      // Process received data and display it
     }
   }
 }
