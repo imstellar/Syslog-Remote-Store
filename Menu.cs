@@ -1,4 +1,6 @@
-﻿namespace Syslog_Remote_Store
+﻿using System.Net;
+
+namespace Syslog_Remote_Store
 {
   internal static class Menu
   {
@@ -10,10 +12,14 @@
 
     private static string? s_colourReturnResult = "";
 
-    internal static Color s_debugColour = Color.Green;
-    internal static Color s_infoColour = Color.White;
-    internal static Color s_warningColour = Color.Yellow;
-    internal static Color s_errorColour = Color.Red;
+    internal static Color s_emergency_0 = Color.Purple;
+    internal static Color s_alert_1 = Color.Purple;
+    internal static Color s_critical_2 = Color.Purple;
+    internal static Color s_error_3 = Color.Red;
+    internal static Color s_warning_4 = Color.Yellow;
+    internal static Color s_notification_5 = Color.Purple;
+    internal static Color s_info_6 = Color.White;
+    internal static Color s_debug_7 = Color.Green;
 
     internal static void RunMainMenu()
     {
@@ -26,7 +32,6 @@
           .AddChoices(
             "Start app",
             "Options",
-            "Load options",
             "Quit"
           ));
 
@@ -60,25 +65,17 @@
           case "Options":
             RunOptions();
             break;
-          case "Load options":
-            //    RunLoadOptionsFromFile();
-            break;
           case "Syslog message severity colour scheme":
             RunChangeColourScheme();
             break;
           case "Change listening address(-es)":
-            //    RunChangeListeningAddress();
+            RunChangeListeningAddress();
             break;
           case "Change listening port":
-            //    RunChangeListeningPort();
+            RunChangeListeningPort();
             break;
-
-          // Loading from file menu(s)
-          case "Select different file":
-            //    RunLoadFromDifferentFile();
-            break;
-          case "Load from selected file":
-            //    App.LoadConfig();
+          case "Export logs when exiting":
+            RunLogSavingOptions();
             break;
         }
       }
@@ -95,9 +92,30 @@
             "Return to previous menu",
             "Syslog message severity colour scheme", 
             "Change listening address(-es)",
-            "Change listening port"
+            "Change listening port",
+            "Export logs when exiting"
           ));
 
+      Console.Clear();
+    }
+    internal static void RunChangeListeningAddress()
+    {
+      AnsiConsole.MarkupLine($"./ [DarkOrange]Syslog remote store[/] > [Yellow]main[/] > [Yellow]options[/] > [Yellow]listening address[/]\n");
+
+      string[] ips = ConnectionManager.GetAddresses();
+      List<string> choices = AnsiConsole.Prompt(
+        new MultiSelectionPrompt<string>()
+          .Title("[White]Select from available addresses to listen on[/]")
+          .AddChoices(ips)
+        );
+      ConnectionManager.s_listeningIPs = new List<IPAddress>();
+      foreach (string choice in choices)
+      {
+        IPAddress.TryParse(choice, out IPAddress ip);
+        ConnectionManager.s_listeningIPs.Add(ip);
+      }
+
+      s_nextMenu = "Options";
       Console.Clear();
     }
     internal static void RunChangeColourScheme()
@@ -115,10 +133,13 @@
           .WrapAround(true)
           .AddChoices(
             "Return to previous menu",
-            "Debug",
-            "Info",
+            "Emergency",
+            "Alert",
+            "Critical",
+            "Error",
             "Warning",
-            "Error"
+            "Info",
+            "Debug"
           ));
       
       Console.Clear();
@@ -163,17 +184,29 @@
           Color replacementColor = result;
           switch (s_nextMenu)
           {
-            case "Debug":
-              s_debugColour = replacementColor;
+            case "Emergency":
+              s_emergency_0 = replacementColor;
               break;
-            case "Info":
-              s_infoColour = replacementColor;
+            case "Alert":
+              s_alert_1 = replacementColor;
               break;
-            case "Warning":
-              s_warningColour = replacementColor;
+            case "Critical":
+              s_critical_2 = replacementColor;
               break;
             case "Error":
-              s_errorColour = replacementColor;
+              s_error_3 = replacementColor;
+              break;
+            case "Warning":
+              s_warning_4 = replacementColor;
+              break;
+            case "Notification":
+              s_notification_5 = replacementColor;
+              break;
+            case "Info":
+              s_info_6 = replacementColor;
+              break;
+            case "Debug":
+              s_debug_7 = replacementColor;
               break;
           }
           s_colourReturnResult = $"{s_nextMenu} was changed to {choice}";
@@ -182,27 +215,43 @@
         Console.Clear();
 
         s_nextMenu = "Syslog message severity colour scheme";
-
       }
     }
+    internal static void RunChangeListeningPort() {
+      bool configured = false;
+      int port = ConnectionManager.s_listeningPort;
 
-    /*
-    internal static void RunLoadOptionsFromFile()
-    {
-      AnsiConsole.MarkupLine($"./ [DarkOrange]Syslog remote store[/] > [Yellow]main[/] > [Yellow]load[/]\n");
+      while (!configured)
+      {
+        Console.Clear();
+        AnsiConsole.MarkupLine($"./ [DarkOrange]Syslog remote store[/] > [Yellow]main[/] > [Yellow]options[/] > [Yellow]port[/]\n");
+        string input = AnsiConsole.Ask<string>("[White]Type new port[/]");
+        if (!int.TryParse(input, out port)) continue;
+        else if (port > 65535 || port < 0) continue;
+        else configured = true;
+      }
 
-      s_nextMenu = AnsiConsole.Prompt(
-        new SelectionPrompt<string>()
-          .Title($"[White]Loading from file[/] [Green]{ConnectionManager.s_filepath}[/]")
-          .WrapAround(true)
-          .AddChoices(
-            "Return to previous menu",
-            "Select different file",
-            "Load from selected file"
-          ));
-
+      ConnectionManager.s_listeningPort = port;
+      s_nextMenu = "Options";
       Console.Clear();
     }
-    */
+    internal static void RunLogSavingOptions()
+    {
+      AnsiConsole.MarkupLine($"./ [DarkOrange]Syslog remote store[/] > [Yellow]main[/] > [Yellow]options[/] > [Yellow]log saving[/]\n");
+      s_prevMenu = "Options";
+      string choice = AnsiConsole.Prompt(
+        new SelectionPrompt<string>()
+          .Title($"[White]Export logs to logs.zip when exiting dashboard?[/]\nCurrently: {ConnectionManager.s_exportLogsOnExit}")
+          .WrapAround(true)
+          .AddChoices(
+            "Yes",
+            "No"
+          ));
+      if (choice == "Yes") { ConnectionManager.s_exportLogsOnExit = true; }
+      else ConnectionManager.s_exportLogsOnExit = false;
+
+      s_nextMenu = "Options";
+      Console.Clear();
+    }
   }
 }

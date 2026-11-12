@@ -1,4 +1,5 @@
 ﻿global using Spectre.Console;
+using System.Net.Quic;
 using System.Net.Sockets;
 
 namespace Syslog_Remote_Store
@@ -10,93 +11,107 @@ namespace Syslog_Remote_Store
 
   internal static class App
   {
-    internal static string s_configFilePath = "./config.txt";
     private static List<string> s_recentLogs = new List<string>();
-    static async Task Main()
+    static void Main()
     {
-      while (!Menu.s_appRunning && !Menu.s_isQuitting)
+      while (!Menu.s_isQuitting)
       {
         if (Menu.s_inMainMenu) Menu.RunMainMenu();
         else Menu.NavigateMenus();
-      }
 
-      if (Menu.s_appRunning && !Menu.s_isQuitting)
-      {
-        AnsiConsole.MarkupLine($"[Yellow]Starting listener(s)[/]\n");
-        ConnectionManager.StartListeners();
-        Console.Clear();
-      }
-
-      Markup hint = new Markup("TODO: add hint");
-      Table connectionOverview = new Table()
-        .Expand()
-        .AddColumn("Protocol")
-        .AddColumn("IP Address")
-        .AddColumn("IP Version")
-        .AddColumn("Port")
-        .AddColumn("Messages");
-      Table messageOverview = new Table()
-        .Expand()
-        .AddColumn("Received messages");
-      Rows rootLayout = new Rows(hint, connectionOverview, messageOverview);
-
-      if (Menu.s_appRunning && !Menu.s_isQuitting) {
-        AnsiConsole.Live(rootLayout).Start(ctx =>
+        if (Menu.s_appRunning)
         {
-          while (Menu.s_appRunning && !Menu.s_isQuitting)
+          ConnectionManager.StartListeners();
+
+          int menuIndex = 0;
+          Markup hint = new Markup("(F) Filter | (Q) Main Menu | (C) Clear Logs");
+          Table topTable = new Table()
+            .Expand()
+            .AddColumn("Protocol")
+            .AddColumn("IP Address")
+            .AddColumn("IP Version")
+            .AddColumn("Port")
+            .AddColumn("Messages");
+          Table bottomTable = new Table()
+            .Expand()
+            .AddColumn("Received messages");
+          Rows rootLayout = new Rows(hint, topTable, bottomTable);
+
+          AnsiConsole.Live(rootLayout).Start(ctx =>
           {
-            if (InputAvailable()) ProcessInput();
-            else TickApp();
-
-            connectionOverview.Rows.Clear();
-            foreach (Connection connection in ConnectionManager.s_connections)
+            while (Menu.s_appRunning)
             {
-              connectionOverview.AddRow(
-                  connection.connectionType,
-                  connection.ipAddress.ToString(),
-                  connection.ipAddress.AddressFamily == AddressFamily.InterNetworkV6 ? "[blue]IPv6[/]" : "[green]IPv4[/]",
-                  connection.port.ToString(),
-                  connection.messages.Count.ToString()
-              );
-            }
-
-            if (ConnectionManager.s_logs.TryDequeue(out string? newLog))
-            {
-              s_recentLogs.Add(Markup.Escape(newLog).Substring(0, newLog.Length+1));
-              while (s_recentLogs.Count() > 10)
+              if (Console.KeyAvailable) ProcessInput(ctx);
+              else
               {
-                s_recentLogs.RemoveAt(0);
-                messageOverview.Rows.RemoveAt(0);
+                topTable.Rows.Clear();
+                switch (menuIndex)
+                {
+                  case 1:
+                    foreach (Connection connection in ConnectionManager.s_connections)
+                    {
+                      topTable.AddRow(
+                        connection.connectionType,
+                        connection.ipAddress.ToString(),
+                        connection.ipAddress.AddressFamily == AddressFamily.InterNetworkV6 ? "[blue]IPv6[/]" : "[green]IPv4[/]",
+                        connection.port.ToString(),
+                        connection.messages.Count.ToString()
+                      );
+                    }
+                    if (ConnectionManager.s_logs.TryDequeue(out string? log)) ProcessNewLog(log);
+
+                    break;
+                }
+                
+
               }
-              messageOverview.AddRow(s_recentLogs.Last());
+              ctx.Refresh();
             }
-            Thread.Sleep(50);
-            ctx.Refresh();
-          }
-        });
+          });
+
+          Console.Clear();
+        }
       }
 
       if (Menu.s_isQuitting) AnsiConsole.MarkupLine($"Goodbye\n");
     }
 
-    private static void TickApp()
+    private static void ProcessNewLog(string log)
     {
+      string tmplog = Markup.Escape(log).Substring(0, log.Length + 1);
+      switch (tmplog.Substring(1, 1))
+      {
+        case "0":
+          // TODO: get more info about severity
+          tmplog = $"[Cyan]{tmplog}[/]";
+          break;
+        case "1":
+          tmplog = $"[{Menu.s_debug_7}]{tmplog}[/]";
+          break;
+        case "2":
+          tmplog = $"[{Menu.s_info_6}]{tmplog}[/]";
+          break;
+        case "3":
+          tmplog = $"[{Menu.s_warning_4}]{tmplog}[/]";
+          break;
+        case "4":
+          tmplog = $"[{Menu.s_error_3}]{tmplog}[/]";
+          break;
+      }
+      s_recentLogs.Add(tmplog);
+    }
 
-    }
-    private static bool InputAvailable()
+    private static void ProcessInput(LiveDisplayContext ctx)
     {
-      // Check if the user pressed a key, return true if they did 
-
-      return false;
-    }
-    private static void ProcessInput()
-    {
-      // Process the user's input
-      // Provide a way for the user to return to main menu
-    }
-    internal static void ReceivedNewMessage(string message)
-    {
-      // Process received data and display it
+      string input = Console.ReadKey().Key.ToString();
+      if (input == "Q")
+      {
+        Menu.s_appRunning = false;
+        Menu.s_inMainMenu = true;
+        ConnectionManager.DisposeConnections();
+      }
+      else if (input == "F") return;
+      else if (input == "C") return;
     }
   }
 }

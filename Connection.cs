@@ -9,7 +9,6 @@ namespace Syslog_Remote_Store
     public int port;
     public string connectionType;
     protected CancellationTokenSource _cancellationTokenSource;
-
     internal Connection(IPAddress providedIP, int providedPort, string connectionType)
     {
       this.ipAddress = providedIP;
