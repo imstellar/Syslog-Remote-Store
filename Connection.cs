@@ -23,6 +23,7 @@ namespace Syslog_Remote_Store
     {
       lock (messages) messages.Add(data);
       ConnectionManager.s_logs.Enqueue(data);
+      App.TriggerLogUpdate(this);
     }
     public abstract void Dispose();
   }

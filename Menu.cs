@@ -1,4 +1,5 @@
-﻿using System.Net;
+﻿using System.ComponentModel.Design;
+using System.Net;
 
 namespace Syslog_Remote_Store
 {
@@ -12,12 +13,12 @@ namespace Syslog_Remote_Store
 
     private static string? s_colourReturnResult = "";
 
-    internal static Color s_emergency_0 = Color.Purple;
-    internal static Color s_alert_1 = Color.Purple;
-    internal static Color s_critical_2 = Color.Purple;
+    internal static Color s_emergency_0 = Color.RosyBrown;
+    internal static Color s_alert_1 = Color.RosyBrown;
+    internal static Color s_critical_2 = Color.RosyBrown;
     internal static Color s_error_3 = Color.Red;
     internal static Color s_warning_4 = Color.Yellow;
-    internal static Color s_notification_5 = Color.Purple;
+    internal static Color s_notification_5 = Color.RosyBrown;
     internal static Color s_info_6 = Color.White;
     internal static Color s_debug_7 = Color.Green;
 
@@ -68,6 +69,9 @@ namespace Syslog_Remote_Store
           case "Syslog message severity colour scheme":
             RunChangeColourScheme();
             break;
+          case "Change listening protocol":
+            RunChangeListeningProtocol();
+            break;
           case "Change listening address(-es)":
             RunChangeListeningAddress();
             break;
@@ -90,7 +94,8 @@ namespace Syslog_Remote_Store
           .WrapAround(true)
           .AddChoices(
             "Return to previous menu",
-            "Syslog message severity colour scheme", 
+            "Syslog message severity colour scheme",
+            "Change listening protocol",
             "Change listening address(-es)",
             "Change listening port",
             "Export logs when exiting"
@@ -106,6 +111,7 @@ namespace Syslog_Remote_Store
       List<string> choices = AnsiConsole.Prompt(
         new MultiSelectionPrompt<string>()
           .Title("[White]Select from available addresses to listen on[/]")
+          .WrapAround()
           .AddChoices(ips)
         );
       ConnectionManager.s_listeningIPs = new List<IPAddress>();
@@ -113,6 +119,29 @@ namespace Syslog_Remote_Store
       {
         IPAddress.TryParse(choice, out IPAddress ip);
         ConnectionManager.s_listeningIPs.Add(ip);
+      }
+
+      s_nextMenu = "Options";
+      Console.Clear();
+    }
+    internal static void RunChangeListeningProtocol()
+    {
+      AnsiConsole.MarkupLine($"./ [DarkOrange]Syslog remote store[/] > [Yellow]main[/] > [Yellow]options[/] > [Yellow]listening protocol[/]\n");
+
+      List<string> choices = AnsiConsole.Prompt(
+        new MultiSelectionPrompt<string>()
+          .Title("[White]Select from available protocols to listen on[/]")
+          .WrapAround()
+          .AddChoices("TCP", "UDP")
+        );
+
+      ConnectionManager.s_useTCP = false;
+      ConnectionManager.s_useUDP = false;
+
+      foreach (string choice in choices)
+      {
+        if (choice == "UDP") ConnectionManager.s_useUDP = true;
+        if (choice == "TCP") ConnectionManager.s_useTCP = true;
       }
 
       s_nextMenu = "Options";

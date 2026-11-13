@@ -1,17 +1,20 @@
 ﻿global using Spectre.Console;
-using System.Net.Quic;
-using System.Net.Sockets;
+using System.Dynamic;
+using System.Net;
 
 namespace Syslog_Remote_Store
 {
   // Spectre.Console .NET library is required to run this project
   // If you encounter errors building the app run:
   // dotnet add package Spectre.Console
-  // from your terminal the "Developer PowerShell, found in View > Terminal
+  // inside your terminal Developer PowerShell, found in View > Terminal
 
   internal static class App
   {
-    private static List<string> s_recentLogs = new List<string>();
+    const int MAX_FRAMERATE = 60;
+    internal static List<string> s_recentLogs = new List<string>();
+    internal static IPAddress? s_filteredAddress;
+
     static void Main()
     {
       while (!Menu.s_isQuitting)
@@ -22,86 +25,63 @@ namespace Syslog_Remote_Store
         if (Menu.s_appRunning)
         {
           ConnectionManager.StartListeners();
+          LiveView view = new LiveView();
+          int sleepMs = 1000 / MAX_FRAMERATE;
 
-          int menuIndex = 0;
-          Markup hint = new Markup("(F) Filter | (Q) Main Menu | (C) Clear Logs");
-          Table topTable = new Table()
-            .Expand()
-            .AddColumn("Protocol")
-            .AddColumn("IP Address")
-            .AddColumn("IP Version")
-            .AddColumn("Port")
-            .AddColumn("Messages");
-          Table bottomTable = new Table()
-            .Expand()
-            .AddColumn("Received messages");
-          Rows rootLayout = new Rows(hint, topTable, bottomTable);
-
-          AnsiConsole.Live(rootLayout).Start(ctx =>
+          AnsiConsole.Live(view.rootLayout).Start(ctx =>
           {
             while (Menu.s_appRunning)
             {
-              if (Console.KeyAvailable) ProcessInput(ctx);
-              else
-              {
-                topTable.Rows.Clear();
-                switch (menuIndex)
-                {
-                  case 1:
-                    foreach (Connection connection in ConnectionManager.s_connections)
-                    {
-                      topTable.AddRow(
-                        connection.connectionType,
-                        connection.ipAddress.ToString(),
-                        connection.ipAddress.AddressFamily == AddressFamily.InterNetworkV6 ? "[blue]IPv6[/]" : "[green]IPv4[/]",
-                        connection.port.ToString(),
-                        connection.messages.Count.ToString()
-                      );
-                    }
-                    if (ConnectionManager.s_logs.TryDequeue(out string? log)) ProcessNewLog(log);
-
-                    break;
-                }
-                
-
-              }
+              if (Console.KeyAvailable) ProcessInput(view);
+              view.UpdateView();
               ctx.Refresh();
+              Thread.Sleep(sleepMs);
             }
           });
-
           Console.Clear();
         }
       }
-
-      if (Menu.s_isQuitting) AnsiConsole.MarkupLine($"Goodbye\n");
+      AnsiConsole.MarkupLine($"Goodbye\n");
     }
-
-    private static void ProcessNewLog(string log)
+    internal static void ProcessNewLog(string log, LiveView view)
     {
       string tmplog = Markup.Escape(log).Substring(0, log.Length + 1);
       switch (tmplog.Substring(1, 1))
       {
         case "0":
-          // TODO: get more info about severity
-          tmplog = $"[Cyan]{tmplog}[/]";
+          tmplog = $"[{Menu.s_emergency_0}]{tmplog}[/]";
           break;
         case "1":
-          tmplog = $"[{Menu.s_debug_7}]{tmplog}[/]";
+          tmplog = $"[{Menu.s_alert_1}]{tmplog}[/]";
           break;
         case "2":
-          tmplog = $"[{Menu.s_info_6}]{tmplog}[/]";
+          tmplog = $"[{Menu.s_critical_2}]{tmplog}[/]";
           break;
         case "3":
-          tmplog = $"[{Menu.s_warning_4}]{tmplog}[/]";
+          tmplog = $"[{Menu.s_error_3}]{tmplog}[/]";
           break;
         case "4":
-          tmplog = $"[{Menu.s_error_3}]{tmplog}[/]";
+          tmplog = $"[{Menu.s_warning_4}]{tmplog}[/]";
+          break;
+        case "5":
+          tmplog = $"[{Menu.s_notification_5}]{tmplog}[/]";
+          break;
+        case "6":
+          tmplog = $"[{Menu.s_info_6}]{tmplog}[/]";
+          break;
+        case "7":
+          tmplog = $"[{Menu.s_debug_7}]{tmplog}[/]";
           break;
       }
       s_recentLogs.Add(tmplog);
+      while (s_recentLogs.Count() > 10)
+      {
+        s_recentLogs.RemoveAt(0);
+        view.bottomTable.Rows.RemoveAt(0);
+      }
+      view.bottomTable.AddRow(s_recentLogs.Last());
     }
-
-    private static void ProcessInput(LiveDisplayContext ctx)
+    private static void ProcessInput(LiveView view)
     {
       string input = Console.ReadKey().Key.ToString();
       if (input == "Q")
@@ -109,9 +89,19 @@ namespace Syslog_Remote_Store
         Menu.s_appRunning = false;
         Menu.s_inMainMenu = true;
         ConnectionManager.DisposeConnections();
+
+        // StartSaveProcess();
       }
-      else if (input == "F") return;
-      else if (input == "C") return;
+      else if (input == "F") 
+      {
+        
+      }
+      else if (input == "C") ConnectionManager.ClearLogs(view);
+      Console.Clear();
+    }
+    internal static void TriggerLogUpdate(Connection connection)
+    {
+
     }
   }
 }

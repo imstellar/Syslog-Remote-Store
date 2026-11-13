@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "Syslog Remote Store": {
+      "commandName": "Project"
+    },
+    "Profile 1": {
+      "commandName": "Executable",
+      "executablePath": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+      "commandLineArgs": "-NoExit -Command \".\\bin\\Debug\\net10.0\\Syslog Remote Store.exe"
+    }
+  }
+}

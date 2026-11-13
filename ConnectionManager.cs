@@ -10,7 +10,7 @@ namespace Syslog_Remote_Store
     internal static int s_listeningPort = 514;
     internal static bool s_useTCP = true;
     internal static bool s_useUDP = true;
-    internal static List<IPAddress> s_listeningIPs = new List<IPAddress> { IPAddress.Parse("127.0.0.1"), IPAddress.Parse("0:0:0:0:0:0:0:1") };
+    internal static List<IPAddress> s_listeningIPs = new List<IPAddress> { IPAddress.Parse("127.0.0.1") };
     internal static List<Connection> s_connections = new List<Connection>();
     private static List<Task> s_activeListeners = new List<Task>();
     internal static bool s_exportLogsOnExit = true;
@@ -20,7 +20,6 @@ namespace Syslog_Remote_Store
       InitialiseConnections();
       foreach (Connection connection in s_connections) { s_activeListeners.Add(connection.ListenAsync()); }
     }
-
     internal static void InitialiseConnections()
     {
       foreach (IPAddress ip in s_listeningIPs)
@@ -29,8 +28,12 @@ namespace Syslog_Remote_Store
         if (s_useUDP) s_connections.Add(new UDPConnection(ip, s_listeningPort, "UDP"));
       }
     }
-    internal static void DisposeConnections() { foreach (Connection connection in s_connections) connection.Dispose(); }
-
+    internal static void DisposeConnections() {
+      foreach (Connection connection in s_connections) {
+        connection.Dispose();
+      }
+      s_connections.Clear();
+    }
     internal static string[] GetAddresses()
     {
       NetworkInterface[] interfaces = NetworkInterface.GetAllNetworkInterfaces();
@@ -45,6 +48,13 @@ namespace Syslog_Remote_Store
         }
       }
       return addresses.ToArray();
+    }
+    internal static void ClearLogs(LiveView view)
+    {
+      view.bottomTable.Rows.Clear();
+      s_logs.Clear();
+      App.s_recentLogs.Clear();
+      foreach (Connection connection in s_connections) { connection.messages.Clear(); }
     }
   }
 }
