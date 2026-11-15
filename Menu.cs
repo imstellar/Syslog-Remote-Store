@@ -1,6 +1,3 @@
-﻿using System.ComponentModel.Design;
-using System.Net;
-
 namespace Syslog_Remote_Store
 {
   internal static class Menu
@@ -170,7 +167,7 @@ namespace Syslog_Remote_Store
             "Info",
             "Debug"
           ));
-      
+
       Console.Clear();
 
       if (s_nextMenu == "Return to previous menu") s_nextMenu = "Options";
@@ -246,7 +243,8 @@ namespace Syslog_Remote_Store
         s_nextMenu = "Syslog message severity colour scheme";
       }
     }
-    internal static void RunChangeListeningPort() {
+    internal static void RunChangeListeningPort()
+    {
       bool configured = false;
       int port = ConnectionManager.s_listeningPort;
 
@@ -282,24 +280,74 @@ namespace Syslog_Remote_Store
       s_nextMenu = "Options";
       Console.Clear();
     }
-
-    internal static void SeveritySelection(string target)
+    internal static bool SeveritySelection(string target, bool inFilteredView)
     {
+      Console.Clear();
+      AnsiConsole.MarkupLine($"./ [DarkOrange]Syslog remote store[/] > [Yellow]live view[/] > [Yellow]severity filter[/]\n");
+
+      List<string> options = new List<string> { "Choose severity levels", "Clear severity filter", "Back to live view" };
+      if (inFilteredView) options.Add("Return to main unfiltered view");
+
+      string option = AnsiConsole.Prompt(
+        new SelectionPrompt<string>()
+          .Title($"[White]Filter {target} by severity[/]")
+          .WrapAround(true)
+          .AddChoices(options));
+
+      switch (option)
+      {
+        case "Choose severity levels":
+          Console.Clear();
+          AnsiConsole.MarkupLine($"./ [DarkOrange]Syslog remote store[/] > [Yellow]live view[/] > [Yellow]severity filter[/] > [Yellow]choose levels[/]\n");
+
+          MultiSelectionPrompt<string> prompt = new MultiSelectionPrompt<string>()
+            .Title($"[White]Select severity levels to show for {target}[/]")
+            .NotRequired()
+            .InstructionsText("[grey](Press [blue]<space>[/] to toggle a level, [green]<enter>[/] to accept, select none to show every severity)[/]")
+            .WrapAround()
+            .AddChoices(App.s_severityNames);
+          foreach (int severity in App.s_filteredSeverities) prompt.Select(App.s_severityNames[severity]);
+
+          List<string> chosen = AnsiConsole.Prompt(prompt);
+          App.s_filteredSeverities.Clear();
+          foreach (string name in chosen) App.s_filteredSeverities.Add(Array.IndexOf(App.s_severityNames, name));
+          break;
+        case "Clear severity filter":
+          App.s_filteredSeverities.Clear();
+          break;
+        case "Return to main unfiltered view":
+          Console.Clear();
+          return true;
+      }
+
+      Console.Clear();
+      return false;
+    }
+    internal static bool RadioSelection(bool inFilteredView)
+    {
+      Console.Clear();
+      AnsiConsole.MarkupLine($"./ [DarkOrange]Syslog remote store[/] > [Yellow]live view[/] > [Yellow]filter by radio[/]\n");
+
+      const string back = "Back to live view";
+      const string unfiltered = "Return to main unfiltered view";
+
+      string[] sources = ConnectionManager.GetSources();
+      if (sources.Length == 0) AnsiConsole.MarkupLine("[Gray]No radios have sent any messages yet[/]\n");
+
+      List<string> choices = new List<string> { back };
+      if (inFilteredView) choices.Add(unfiltered);
+      choices.AddRange(sources);
+
       string choice = AnsiConsole.Prompt(
         new SelectionPrompt<string>()
-          .Title($"[White]Select severity levels to filter {target} with: [/]")
+          .Title("[White]Select the radio (source IP address) to show messages from[/]")
           .WrapAround(true)
-          .AddChoices(
-            "Emergency",
-            "Alert",
-            "Critical",
-            "Error",
-            "Warning",
-            "Notification",
-            "Info",
-            "Debug"
-          ));
-      
+          .AddChoices(choices));
+
+      Console.Clear();
+      if (choice == unfiltered) return true;
+      if (IPAddress.TryParse(choice, out IPAddress? ip)) App.s_filteredAddress = ip;
+      return false;
     }
   }
 }

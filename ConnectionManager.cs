@@ -1,12 +1,13 @@
-﻿using System.Collections.Concurrent;
-using System.Net;
+using System.Collections.Concurrent;
 using System.Net.NetworkInformation;
 
 namespace Syslog_Remote_Store
 {
   internal static class ConnectionManager
   {
-    internal static ConcurrentQueue<string> s_logs = new ConcurrentQueue<string>();
+    internal static ConcurrentQueue<LogEntry> s_logs = new ConcurrentQueue<LogEntry>();
+    internal static List<LogEntry> s_logHistory = new List<LogEntry>();
+    private static long s_lastLogId = 0;
     internal static int s_listeningPort = 514;
     internal static bool s_useTCP = true;
     internal static bool s_useUDP = true;
@@ -17,6 +18,9 @@ namespace Syslog_Remote_Store
 
     internal static void StartListeners()
     {
+      lock (s_logHistory) { s_logHistory.Clear(); s_logs.Clear(); }
+      App.s_recentLogs.Clear();
+
       InitialiseConnections();
       foreach (Connection connection in s_connections) { s_activeListeners.Add(connection.ListenAsync()); }
     }
@@ -28,8 +32,10 @@ namespace Syslog_Remote_Store
         if (s_useUDP) s_connections.Add(new UDPConnection(ip, s_listeningPort, "UDP"));
       }
     }
-    internal static void DisposeConnections() {
-      foreach (Connection connection in s_connections) {
+    internal static void DisposeConnections()
+    {
+      foreach (Connection connection in s_connections)
+      {
         connection.Dispose();
       }
       s_connections.Clear();
@@ -49,10 +55,20 @@ namespace Syslog_Remote_Store
       }
       return addresses.ToArray();
     }
+    internal static void AddLog(Connection connection, IPAddress source, string text)
+    {
+      lock (s_logHistory)
+      {
+        LogEntry entry = new LogEntry(++s_lastLogId, source, connection, text);
+        s_logHistory.Add(entry);
+        s_logs.Enqueue(entry);
+      }
+    }
+    internal static string[] GetSources() { lock (s_logHistory) return [.. s_logHistory.Select(entry => entry.source.ToString()).Distinct()]; }
     internal static void ClearLogs(LiveView view)
     {
-      view.bottomTable.Rows.Clear();
-      s_logs.Clear();
+      view._bottomTable.Rows.Clear();
+      lock (s_logHistory) { s_logHistory.Clear(); s_logs.Clear(); }
       App.s_recentLogs.Clear();
       foreach (Connection connection in s_connections) { connection.messages.Clear(); }
     }

@@ -1,7 +1,3 @@
-﻿using System.Net;
-using System.Net.Sockets;
-using System.Text;
-
 namespace Syslog_Remote_Store
 {
   internal class TCPConnection : Connection
@@ -25,6 +21,9 @@ namespace Syslog_Remote_Store
     }
     private async Task HandleClientAsync(TcpClient client)
     {
+      // The address of the radio that opened this connection, used for filtering by source
+      IPAddress source = (client.Client.RemoteEndPoint as IPEndPoint)?.Address ?? IPAddress.None;
+
       using (client)
       using (NetworkStream stream = client.GetStream())
       {
@@ -36,7 +35,7 @@ namespace Syslog_Remote_Store
           while ((bytesRead = await stream.ReadAsync(buffer, 0, buffer.Length, _cancellationTokenSource.Token)) != 0)
           {
             string data = Encoding.UTF8.GetString(buffer, 0, bytesRead);
-            LogData(data);
+            LogData(data, source);
           }
         }
         catch (OperationCanceledException) { return; }

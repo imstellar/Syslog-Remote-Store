@@ -1,5 +1,3 @@
-﻿using System.Net;
-
 namespace Syslog_Remote_Store
 {
   internal abstract class Connection : IDisposable
@@ -17,13 +15,12 @@ namespace Syslog_Remote_Store
       this.connectionType = connectionType;
       this._cancellationTokenSource = new CancellationTokenSource();
     }
-
     internal abstract Task ListenAsync();
-    protected virtual void LogData(string data)
+    protected virtual void LogData(string data, IPAddress source)
     {
       lock (messages) messages.Add(data);
-      ConnectionManager.s_logs.Enqueue(data);
-      App.TriggerLogUpdate(this);
+      ConnectionManager.AddLog(this, source, data);
+      // Not needed i think App.TriggerLogUpdate(this);
     }
     public abstract void Dispose();
   }
