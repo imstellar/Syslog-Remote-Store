@@ -32,7 +32,7 @@ namespace Syslog_Remote_Store
           {
             while (Menu.s_appRunning)
             {
-              if (Console.KeyAvailable) ProcessInput(view);
+              if (Console.KeyAvailable) ProcessInput(view, ctx);
               view.UpdateView();
               ctx.Refresh();
               Thread.Sleep(sleepMs);
@@ -81,7 +81,7 @@ namespace Syslog_Remote_Store
       }
       view.bottomTable.AddRow(s_recentLogs.Last());
     }
-    private static void ProcessInput(LiveView view)
+    private static void ProcessInput(LiveView view, LiveDisplayContext ctx)
     {
       string input = Console.ReadKey().Key.ToString();
       if (input == "Q")
@@ -92,10 +92,15 @@ namespace Syslog_Remote_Store
 
         // StartSaveProcess();
       }
-      else if (input == "F") 
+      else if (input == "S") 
       {
-        
+        view.ChangeView(0, ctx);
       }
+      else if (input == "R")
+      {
+        view.ChangeView(1, ctx);
+      }
+      else if (input == "B" && view.menuIndex != 0)  view.ChangeView(0, ctx); 
       else if (input == "C") ConnectionManager.ClearLogs(view);
       Console.Clear();
     }

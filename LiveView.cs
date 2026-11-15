@@ -4,14 +4,14 @@ namespace Syslog_Remote_Store
 {
   internal struct LiveView
   {
-    internal int menuIndex;
+    internal int menuIndex = 0;
     internal Markup hint;
     internal Table topTable;
     internal Table bottomTable;
     internal Rows rootLayout;
 
     public LiveView() {
-      hint = new Markup("(F) Filter log | (R) Radio View | (Q) Main Menu | (C) Clear Logs");
+      hint = new Markup("(S) Filter by severity | (R) Filter by radio | (Q) Main Menu | (C) Clear Logs");
       topTable = new Table()
         .Expand()
         .AddColumn("Protocol", col => col.Width(10))
@@ -25,9 +25,33 @@ namespace Syslog_Remote_Store
       rootLayout = new Rows(hint, topTable, bottomTable);
       menuIndex = 0;
     }
-    internal void ChangeView(int newIndex)
+    internal void ChangeView(int newIndex, LiveDisplayContext ctx)
     {
+      switch(newIndex)
+      {
+        case 0:
 
+
+          rootLayout = new Rows(hint, topTable, bottomTable);
+          break;
+        case 1:
+          break;
+        default:
+          hint = new Markup("(S) Filter by severity | (R) Filter by radio | (Q) Main Menu | (C) Clear All Logs");
+          topTable = new Table()
+            .Expand()
+            .AddColumn("Protocol", col => col.Width(10))
+            .AddColumn("IP Address")
+            .AddColumn("IP Version")
+            .AddColumn("Port")
+            .AddColumn("Messages");
+          bottomTable = new Table()
+            .Expand()
+            .AddColumn("Received messages");
+          rootLayout = new Rows(hint, topTable, bottomTable);
+          break;
+      }
+      ctx.UpdateTarget(rootLayout);
     }
     internal void UpdateView()
     {

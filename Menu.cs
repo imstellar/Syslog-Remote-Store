@@ -282,5 +282,24 @@ namespace Syslog_Remote_Store
       s_nextMenu = "Options";
       Console.Clear();
     }
+
+    internal static void SeveritySelection(string target)
+    {
+      string choice = AnsiConsole.Prompt(
+        new SelectionPrompt<string>()
+          .Title($"[White]Select severity levels to filter {target} with: [/]")
+          .WrapAround(true)
+          .AddChoices(
+            "Emergency",
+            "Alert",
+            "Critical",
+            "Error",
+            "Warning",
+            "Notification",
+            "Info",
+            "Debug"
+          ));
+      
+    }
   }
 }

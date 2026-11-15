@@ -18,11 +18,4 @@ Main menu
 > - - Select specific port
 > - - Select protocol (UDP, TCP or Both)
 
-> Load Options
-> - Select different file
-> - - Get new filepath 
-
-> - Load from selected file
-> - - Loaded overview
-
 > Quit
