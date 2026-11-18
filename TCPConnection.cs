@@ -21,7 +21,6 @@ namespace Syslog_Remote_Store
     }
     private async Task HandleClientAsync(TcpClient client)
     {
-      // The address of the radio that opened this connection, used for filtering by source
       IPAddress source = (client.Client.RemoteEndPoint as IPEndPoint)?.Address ?? IPAddress.None;
 
       using (client)
@@ -41,7 +40,6 @@ namespace Syslog_Remote_Store
         catch (OperationCanceledException) { return; }
       }
     }
-
     public override void Dispose()
     {
       _cancellationTokenSource.Cancel();

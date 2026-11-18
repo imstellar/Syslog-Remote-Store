@@ -11,7 +11,7 @@ namespace Syslog_Remote_Store
 
     public LiveView()
     {
-      App.s_filteredAddress = null;
+      App.s_filteredRadio = null;
       App.s_filteredSeverities.Clear();
       _hint = new Markup(NewHintText());
       _topTable = new Table()
@@ -33,7 +33,7 @@ namespace Syslog_Remote_Store
         ? "(S) Filter by severity | (R) Filter by radio | (Q) Main Menu | (C) Clear Logs"
         : "(S) Filter by severity | (R) Change radio | (B) Unfiltered view | (Q) Main Menu | (C) Clear All Logs";
 
-      string radio = App.s_filteredAddress == null ? "all radios" : $"radio {App.s_filteredAddress}";
+      string radio = App.s_filteredRadio == null ? "all radios" : $"radio {Markup.Escape(App.s_filteredRadio)}";
       string severity = App.s_filteredSeverities.Count == 0
         ? "all severities"
         : string.Join(", ", App.s_filteredSeverities.OrderBy(s => s).Select(s => App.s_severityNames[s]));
@@ -50,16 +50,21 @@ namespace Syslog_Remote_Store
     }
     internal void ReturnView(LiveDisplayContext? ctx = null)
     {
-      App.s_filteredAddress = null;
+      App.s_filteredRadio = null;
       App.s_filteredSeverities.Clear();
       ChangeView(0, ctx);
     }
+
     private static int CountMessages(Connection connection)
     {
-      if (App.s_filteredAddress == null && App.s_filteredSeverities.Count == 0) return connection.messages.Count;
       lock (ConnectionManager.s_logHistory)
       {
-        return ConnectionManager.s_logHistory.Count(entry => entry.connection == connection && App.MatchesFilter(entry));
+        if (App.s_filteredRadio == null && App.s_filteredSeverities.Count == 0)
+          return connection.messages.Count + connection.offloadedCounts.Values.Sum();
+
+        int inMemory = ConnectionManager.s_logHistory.Count(entry => entry.connection == connection && App.MatchesFilter(entry));
+        int offloaded = connection.offloadedCounts.Where(count => App.MatchesFilter(count.Key.radioName, count.Key.severity)).Sum(count => count.Value);
+        return inMemory + offloaded;
       }
     }
     internal void UpdateView()

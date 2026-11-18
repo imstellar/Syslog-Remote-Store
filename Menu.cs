@@ -268,7 +268,7 @@ namespace Syslog_Remote_Store
       s_prevMenu = "Options";
       string choice = AnsiConsole.Prompt(
         new SelectionPrompt<string>()
-          .Title($"[White]Export logs to logs.zip when exiting dashboard?[/]\nCurrently: {ConnectionManager.s_exportLogsOnExit}")
+          .Title($"[White]Export logs to a .zip file when exiting the live view?[/]\nCurrently: {ConnectionManager.s_exportLogsOnExit}")
           .WrapAround(true)
           .AddChoices(
             "Yes",
@@ -282,6 +282,7 @@ namespace Syslog_Remote_Store
     }
     internal static bool SeveritySelection(string target, bool inFilteredView)
     {
+      bool returnValue = false;
       Console.Clear();
       AnsiConsole.MarkupLine($"./ [DarkOrange]Syslog remote store[/] > [Yellow]live view[/] > [Yellow]severity filter[/]\n");
 
@@ -317,11 +318,12 @@ namespace Syslog_Remote_Store
           break;
         case "Return to main unfiltered view":
           Console.Clear();
-          return true;
+          returnValue = true;
+          break;
       }
 
       Console.Clear();
-      return false;
+      return returnValue;
     }
     internal static bool RadioSelection(bool inFilteredView)
     {
@@ -340,14 +342,48 @@ namespace Syslog_Remote_Store
 
       string choice = AnsiConsole.Prompt(
         new SelectionPrompt<string>()
-          .Title("[White]Select the radio (source IP address) to show messages from[/]")
+          .Title("[White]Select the radio (radio name) to show messages from[/]")
           .WrapAround(true)
           .AddChoices(choices));
 
       Console.Clear();
       if (choice == unfiltered) return true;
-      if (IPAddress.TryParse(choice, out IPAddress? ip)) App.s_filteredAddress = ip;
+      if (choice != back) App.s_filteredRadio = choice;
       return false;
+    }
+    internal static void RunExportLogs()
+    {
+      Console.Clear();
+      AnsiConsole.MarkupLine($"./ [DarkOrange]Syslog remote store[/] > [Yellow]live view[/] > [Yellow]export logs[/]\n");
+
+      if (!ConnectionManager.HasLogsToExport())
+      {
+        ConnectionManager.ExportLogs(null);
+        AnsiConsole.MarkupLine("[Gray]No messages were received, nothing was exported[/]\n");
+      }
+      else
+      {
+        string fileName = AnsiConsole.Prompt(
+          new TextPrompt<string>("[White]Type a name for the exported .zip file[/]")
+            .DefaultValue("logs")
+            .Validate(name =>
+            {
+              ValidationResult? validationResult;
+              string zipName = name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ? name : name + ".zip";
+              if (name.Trim() == "" || name.IndexOfAny(Path.GetInvalidFileNameChars()) != -1) validationResult = ValidationResult.Error("[Red]That is not a valid file name[/]");
+              if (File.Exists(Path.Combine(Directory.GetCurrentDirectory(), zipName))) validationResult = ValidationResult.Error("[Red]A file with that name already exists[/]");
+              else validationResult = ValidationResult.Success();
+              return validationResult;
+            }));
+
+        if (!fileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) fileName += ".zip";
+        string zipPath = ConnectionManager.ExportLogs(fileName)!;
+        AnsiConsole.MarkupLine($"\n[Green]Logs exported to[/] {Markup.Escape(zipPath)}\n");
+      }
+
+      AnsiConsole.MarkupLine("[Gray]Press any key to return to the main menu[/]");
+      Console.ReadKey(true);
+      Console.Clear();
     }
   }
 }

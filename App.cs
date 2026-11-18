@@ -10,15 +10,21 @@ namespace Syslog_Remote_Store
   // dotnet add package Spectre.Console
   // inside your terminal Developer PowerShell, found in View > Terminal
 
+  /// <summary>
+  /// App Class contains most general use app logic - including entry main method.
+  /// </summary>
   internal static class App
   {
     const int MAX_FRAMERATE = 60;
     internal static List<string> s_recentLogs = new List<string>();
-    internal static IPAddress? s_filteredAddress;
+    internal static string? s_filteredRadio;
     internal static HashSet<int> s_filteredSeverities = new HashSet<int>();
     internal static readonly string[] s_severityNames = { "Emergency", "Alert", "Critical", "Error", "Warning", "Notification", "Info", "Debug" };
     internal static long s_lastShownLogId = 0;
 
+    /// <summary>
+    /// Main program loop and entry point.
+    /// </summary>
     static void Main()
     {
       while (!Menu.s_isQuitting)
@@ -48,10 +54,19 @@ namespace Syslog_Remote_Store
 
             if (view._pendingMenu != null) HandleFilterMenu(view);
           }
+
+          // Saves the remaining logs and compresses them, only if enabled in options
+          if (ConnectionManager.s_exportLogsOnExit) Menu.RunExportLogs();
         }
       }
       AnsiConsole.MarkupLine($"Goodbye\n");
     }
+
+    /// <summary>
+    /// Called from LiveView.UpdateView - processes the received log.
+    /// </summary>
+    /// <param name="entry">LogEntry class instance - one specific received log</param>
+    /// <param name="view">LiveView class instance - controls Spectre.Console's live view and its functionality</param>
     internal static void ProcessNewLog(LogEntry entry, LiveView view)
     {
       if (!(entry.id <= s_lastShownLogId))
@@ -69,6 +84,12 @@ namespace Syslog_Remote_Store
         }
       }
     }
+
+    /// <summary>
+    /// Formats a received log before it is used for any displaying is done.
+    /// </summary>
+    /// <param name="log">The received log string</param>
+    /// <returns>Formatted log with severity colouring</returns>
     internal static string FormatLog(string log)
     {
       string tmplog = Markup.Escape(log).Substring(0, log.Length + 1);
@@ -101,21 +122,50 @@ namespace Syslog_Remote_Store
       }
       return tmplog;
     }
+
+    /// <summary>
+    /// Method for getting the correct severity value based on RFC 5424 section 6.2.1.
+    /// </summary>
+    /// <param name="log">The received log string</param>
+    /// <returns>Severity value</returns>
     internal static int GetSeverity(string log)
     {
       int returnValue = -1;
-      if (log.Length > 1 && log[1] >= '0' && log[1] <= '7') returnValue = log[1] - '0';
+      int start = log.IndexOf('<');
+      int end = start >= 0 ? log.IndexOf('>', start) : -1;
+      if (end > start + 1 && int.TryParse(log.Substring(start + 1, end - start - 1), out int pri) && pri >= 0 && pri <= 191) returnValue = pri % 8;
       return returnValue;
     }
-    internal static bool MatchesFilter(LogEntry logEntry)
+
+    /// <summary>
+    /// Checks whether the log should be displayed.
+    /// </summary>
+    /// <param name="logEntry">A log entry instance</param>
+    /// <returns>If the filtered entry matches the current filter</returns>
+    internal static bool MatchesFilter(LogEntry logEntry) => MatchesFilter(logEntry.radioName, GetSeverity(logEntry.text));
+
+    /// <summary>
+    /// Checks the specified radio name and severity to determine whether the log should be displayed.
+    /// </summary>
+    /// <param name="radioName">A radio's name following the Syslog message protocol</param>
+    /// <param name="severity">The severity value of the message</param>
+    /// <returns>If the filtered entry matches the current filter</returns>
+    internal static bool MatchesFilter(string radioName, int severity)
     {
       bool returnValue = false;
-      if (s_filteredAddress != null && !logEntry.source.Equals(s_filteredAddress) ||
-        (s_filteredSeverities.Count > 0 && !s_filteredSeverities.Contains(GetSeverity(logEntry.text)))
+      if (s_filteredRadio != null && radioName != s_filteredRadio ||
+        (s_filteredSeverities.Count > 0 && !s_filteredSeverities.Contains(severity))
       ) returnValue = false;
       else returnValue = true;
       return returnValue;
     }
+
+    /// <summary>
+    /// Checks the specified radio name and severity to determine whether the log should be displayed.
+    /// </summary>
+    /// <param name="radioName">A radio's name following the Syslog message protocol</param>
+    /// <param name="severity">The severity value of the message</param>
+    /// <returns>If the filtered entry matches the current filter</returns>
     internal static void RebuildRecentLogs(LiveView view)
     {
       List<LogEntry> snapshot;
@@ -140,13 +190,13 @@ namespace Syslog_Remote_Store
 
       if (menu == "severity")
       {
-        string target = s_filteredAddress == null ? "the live feed" : $"radio {s_filteredAddress}";
+        string target = s_filteredRadio == null ? "the live feed" : $"radio {Markup.Escape(s_filteredRadio)}";
         returnToUnfiltered = Menu.SeveritySelection(target, inFilteredView);
       }
       else returnToUnfiltered = Menu.RadioSelection(inFilteredView);
 
       if (returnToUnfiltered) view.ReturnView();
-      else view.ChangeView(s_filteredAddress == null ? 0 : 1);
+      else view.ChangeView(s_filteredRadio == null ? 0 : 1);
     }
     private static void ProcessInput(LiveView view, LiveDisplayContext ctx)
     {

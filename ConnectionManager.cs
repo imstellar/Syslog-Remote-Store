@@ -1,10 +1,18 @@
 using System.Collections.Concurrent;
+using System.IO.Compression;
 using System.Net.NetworkInformation;
 
 namespace Syslog_Remote_Store
 {
   internal static class ConnectionManager
   {
+    // Change values to modify how logs are saved
+    // and how many can be kept in memory
+    // until they are saved and offloaded
+    const int MAX_LOGS_IN_MEMORY = 200;
+    const int LOGS_KEPT_IN_MEMORY = 50;
+    const string EXPORT_TIME_FORMAT = "yyyyMMddHHmmsss";
+
     internal static ConcurrentQueue<LogEntry> s_logs = new ConcurrentQueue<LogEntry>();
     internal static List<LogEntry> s_logHistory = new List<LogEntry>();
     private static long s_lastLogId = 0;
@@ -15,11 +23,22 @@ namespace Syslog_Remote_Store
     internal static List<Connection> s_connections = new List<Connection>();
     private static List<Task> s_activeListeners = new List<Task>();
     internal static bool s_exportLogsOnExit = true;
+    private static HashSet<string> s_radioNames = new HashSet<string>();
+    private static string? s_exportDirectory;
+    private static Dictionary<IPAddress, string> s_exportFiles = new Dictionary<IPAddress, string>();
 
     internal static void StartListeners()
     {
-      lock (s_logHistory) { s_logHistory.Clear(); s_logs.Clear(); }
+      lock (s_logHistory) { s_logHistory.Clear(); s_logs.Clear(); s_radioNames.Clear(); }
       App.s_recentLogs.Clear();
+
+      s_exportFiles.Clear();
+      s_exportDirectory = null;
+      if (s_exportLogsOnExit)
+      {
+        s_exportDirectory = Path.Combine(Directory.GetCurrentDirectory(), $"export_{DateTime.Now.ToString(EXPORT_TIME_FORMAT)}");
+        Directory.CreateDirectory(s_exportDirectory);
+      }
 
       InitialiseConnections();
       foreach (Connection connection in s_connections) { s_activeListeners.Add(connection.ListenAsync()); }
@@ -62,15 +81,73 @@ namespace Syslog_Remote_Store
         LogEntry entry = new LogEntry(++s_lastLogId, source, connection, text);
         s_logHistory.Add(entry);
         s_logs.Enqueue(entry);
+        s_radioNames.Add(entry.radioName);
+
+        if (s_exportDirectory != null && s_logHistory.Count > MAX_LOGS_IN_MEMORY) OffloadLogs(LOGS_KEPT_IN_MEMORY);
       }
     }
-    internal static string[] GetSources() { lock (s_logHistory) return [.. s_logHistory.Select(entry => entry.source.ToString()).Distinct()]; }
+    internal static string[] GetSources() { lock (s_logHistory) return [.. s_radioNames.OrderBy(name => name)]; }
     internal static void ClearLogs(LiveView view)
     {
       view._bottomTable.Rows.Clear();
-      lock (s_logHistory) { s_logHistory.Clear(); s_logs.Clear(); }
+      lock (s_logHistory)
+      {
+        if (s_exportDirectory != null) OffloadLogs(0);
+        s_logHistory.Clear(); s_logs.Clear(); s_radioNames.Clear();
+        foreach (Connection connection in s_connections) { connection.messages.Clear(); connection.offloadedCounts.Clear(); }
+      }
       App.s_recentLogs.Clear();
-      foreach (Connection connection in s_connections) { connection.messages.Clear(); }
+    }
+    private static void OffloadLogs(int keepCount)
+    {
+      int offloadCount = s_logHistory.Count - keepCount;
+      if (offloadCount <= 0) return;
+
+      List<LogEntry> offloaded = s_logHistory.GetRange(0, offloadCount);
+      s_logHistory.RemoveRange(0, offloadCount);
+
+      foreach (IGrouping<IPAddress, LogEntry> group in offloaded.GroupBy(entry => entry.source))
+      {
+        File.AppendAllLines(GetExportFile(group.Key), group.Select(entry => entry.text.TrimEnd('\r', '\n')));
+      }
+      foreach (IGrouping<Connection, LogEntry> group in offloaded.GroupBy(entry => entry.connection))
+      {
+        Connection connection = group.Key;
+        lock (connection.messages) connection.messages.RemoveRange(0, Math.Min(group.Count(), connection.messages.Count));
+        foreach (LogEntry entry in group)
+        {
+          (string, int) key = (entry.radioName, App.GetSeverity(entry.text));
+          connection.offloadedCounts[key] = connection.offloadedCounts.GetValueOrDefault(key) + 1;
+        }
+      }
+    }
+    private static string GetExportFile(IPAddress source)
+    {
+      if (!s_exportFiles.TryGetValue(source, out string? path))
+      {
+        string fileName = $"{source.ToString().Replace(':', '-')}_{DateTime.Now.ToString(EXPORT_TIME_FORMAT)}.txt";
+        path = Path.Combine(s_exportDirectory!, fileName);
+        s_exportFiles[source] = path;
+      }
+      return path;
+    }
+    internal static bool HasLogsToExport() { lock (s_logHistory) return s_logHistory.Count > 0 || s_exportFiles.Count > 0; }
+    internal static string? ExportLogs(string? zipName)
+    {
+      string? zipPath = null;
+      if (s_exportDirectory == null) return zipPath;
+
+      lock (s_logHistory) OffloadLogs(0);
+      if (zipName != null)
+      {
+        zipPath = Path.Combine(Directory.GetCurrentDirectory(), zipName);
+        ZipFile.CreateFromDirectory(s_exportDirectory, zipPath);
+      }
+
+      Directory.Delete(s_exportDirectory, true);
+      s_exportDirectory = null;
+      s_exportFiles.Clear();
+      return zipPath;
     }
   }
 }

@@ -6,6 +6,7 @@ namespace Syslog_Remote_Store
     public IPAddress ipAddress;
     public int port;
     public string connectionType;
+    internal Dictionary<(string radioName, int severity), int> offloadedCounts = new Dictionary<(string radioName, int severity), int>();
     protected CancellationTokenSource _cancellationTokenSource;
     internal Connection(IPAddress providedIP, int providedPort, string connectionType)
     {
@@ -20,7 +21,7 @@ namespace Syslog_Remote_Store
     {
       lock (messages) messages.Add(data);
       ConnectionManager.AddLog(this, source, data);
-      // Not needed i think App.TriggerLogUpdate(this);
+
     }
     public abstract void Dispose();
   }
