@@ -161,11 +161,9 @@ namespace Syslog_Remote_Store
     }
 
     /// <summary>
-    /// Checks the specified radio name and severity to determine whether the log should be displayed.
+    /// Rebuilds the live view's logs based on the current filter parameters.
     /// </summary>
-    /// <param name="radioName">A radio's name following the Syslog message protocol</param>
-    /// <param name="severity">The severity value of the message</param>
-    /// <returns>If the filtered entry matches the current filter</returns>
+    /// <param name="view">The active live view class instance</param>
     internal static void RebuildRecentLogs(LiveView view)
     {
       List<LogEntry> snapshot;
@@ -181,6 +179,11 @@ namespace Syslog_Remote_Store
         view._bottomTable.AddRow(s_recentLogs.Last());
       }
     }
+
+    /// <summary>
+    /// Manages filtering menu inside the live view.
+    /// </summary>
+    /// <param name="view">The active live view class instance</param>
     private static void HandleFilterMenu(LiveView view)
     {
       string? menu = view._pendingMenu;
@@ -198,6 +201,12 @@ namespace Syslog_Remote_Store
       if (returnToUnfiltered) view.ReturnView();
       else view.ChangeView(s_filteredRadio == null ? 0 : 1);
     }
+
+    /// <summary>
+    /// Processes user inputs while in the live view.
+    /// </summary>
+    /// <param name="view">The active live view class instance</param>
+    /// <param name="ctx">Live display context</param>
     private static void ProcessInput(LiveView view, LiveDisplayContext ctx)
     {
       string input = Console.ReadKey().Key.ToString();
@@ -212,6 +221,15 @@ namespace Syslog_Remote_Store
       else if (input == "B" && view._menuIndex != 0) view.ReturnView(ctx);
       else if (input == "C") ConnectionManager.ClearLogs(view);
       Console.Clear();
+    }
+
+    internal static string EnsureFormatting(string data)
+    {
+      string newData = data;
+
+      if (!data.EndsWith("\n")) data += "\n";
+
+      return newData;
     }
   }
 }

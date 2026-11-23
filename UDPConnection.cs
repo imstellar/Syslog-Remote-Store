@@ -15,6 +15,7 @@ namespace Syslog_Remote_Store
         {
           UdpReceiveResult receivedData = await _udpListener.ReceiveAsync(_cancellationTokenSource.Token);
           string data = Encoding.UTF8.GetString(receivedData.Buffer);
+          data = App.EnsureFormatting(data);
           LogData(data, receivedData.RemoteEndPoint.Address);
         }
       }

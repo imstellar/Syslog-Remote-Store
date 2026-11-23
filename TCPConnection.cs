@@ -34,6 +34,7 @@ namespace Syslog_Remote_Store
           while ((bytesRead = await stream.ReadAsync(buffer, 0, buffer.Length, _cancellationTokenSource.Token)) != 0)
           {
             string data = Encoding.UTF8.GetString(buffer, 0, bytesRead);
+            data = App.EnsureFormatting(data);
             LogData(data, source);
           }
         }

@@ -9,6 +9,9 @@ namespace Syslog_Remote_Store
     internal Table _bottomTable;
     internal Rows _rootLayout;
 
+    /// <summary>
+    /// Class constructor, initialises default layout.
+    /// </summary>
     public LiveView()
     {
       App.s_filteredRadio = null;
@@ -27,6 +30,11 @@ namespace Syslog_Remote_Store
       _rootLayout = new Rows(_hint, _topTable, _bottomTable);
       _menuIndex = 0;
     }
+
+    /// <summary>
+    /// Updates the static elements in the active live view.
+    /// </summary>
+    /// <returns>Current filter information</returns>
     private string NewHintText()
     {
       string keys = _menuIndex == 0
@@ -40,6 +48,12 @@ namespace Syslog_Remote_Store
 
       return $"{keys}\n[grey]Showing: {radio} | {severity}[/]";
     }
+
+    /// <summary>
+    /// Called when changing the active filtered view to update logs in the console.
+    /// </summary>
+    /// <param name="newIndex">The new view's index value</param>
+    /// <param name="ctx">Live view instance (optional)</param>
     internal void ChangeView(int newIndex, LiveDisplayContext? ctx = null)
     {
       _menuIndex = newIndex;
@@ -48,6 +62,11 @@ namespace Syslog_Remote_Store
       App.RebuildRecentLogs(this);
       ctx?.UpdateTarget(_rootLayout);
     }
+
+    /// <summary>
+    /// Returns the live display to the unfiltered view.
+    /// </summary>
+    /// <param name="ctx">Live view instance (optional)</param>
     internal void ReturnView(LiveDisplayContext? ctx = null)
     {
       App.s_filteredRadio = null;
