@@ -92,7 +92,11 @@ namespace Syslog_Remote_Store
       view._bottomTable.Rows.Clear();
       lock (s_logHistory)
       {
-        if (s_exportDirectory != null) OffloadLogs(0);
+        if (s_exportDirectory != null) 
+        {
+          foreach (string file in Directory.EnumerateFiles(s_exportDirectory))
+            File.Delete(file);
+        }
         s_logHistory.Clear(); s_logs.Clear(); s_radioNames.Clear();
         foreach (Connection connection in s_connections) { connection.messages.Clear(); connection.offloadedCounts.Clear(); }
       }
@@ -107,9 +111,7 @@ namespace Syslog_Remote_Store
       s_logHistory.RemoveRange(0, offloadCount);
 
       foreach (IGrouping<IPAddress, LogEntry> group in offloaded.GroupBy(entry => entry.source))
-      {
-        File.AppendAllLines(GetExportFile(group.Key), group.Select(entry => entry.text.TrimEnd('\r', '\n')));
-      }
+        File.AppendAllLines(GetExportFile(group.Key), group.Select(entry => entry.text.TrimEnd('\n')));
       foreach (IGrouping<Connection, LogEntry> group in offloaded.GroupBy(entry => entry.connection))
       {
         Connection connection = group.Key;

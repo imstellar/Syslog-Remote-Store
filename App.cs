@@ -92,7 +92,8 @@ namespace Syslog_Remote_Store
     /// <returns>Formatted log with severity colouring</returns>
     internal static string FormatLog(string log)
     {
-      string tmplog = Markup.Escape(log).Substring(0, log.Length + 1);
+      string tmplog = Markup.Escape(log);
+      tmplog = tmplog.TrimEnd('\n');
       switch (GetSeverity(log))
       {
         case 0:
