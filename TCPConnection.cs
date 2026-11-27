@@ -1,9 +1,22 @@
 namespace Syslog_Remote_Store
 {
+  /// <summary>
+  /// The TCP connection class, representing one socket listener - uses the Connection class a base to expand from.
+  /// </summary>
   internal class TCPConnection : Connection
   {
     private TcpListener? _tcpListener;
+
+    /// <summary>
+    /// Child constructor - passes values to the parent constructor.
+    /// All constructor logic necessary is in the Connection class.
+    /// </summary>
     internal TCPConnection(IPAddress providedIP, int providedPort, string connectionType) : base(providedIP, providedPort, connectionType) { }
+
+    /// <summary>
+    /// Implements the logic which starts the asynchronous listener to receive logs via the network.
+    /// </summary>
+    /// <returns>The asynchronous task which represents the listening operation, needed for async methods.</returns>
     internal override async Task ListenAsync()
     {
       _tcpListener = new TcpListener(ipAddress, port);
@@ -19,6 +32,12 @@ namespace Syslog_Remote_Store
       }
       catch (OperationCanceledException) { return; }
     }
+
+    /// <summary>
+    /// Asynchronously manages the received log data from a connected TCP client.
+    /// </summary>
+    /// <param name="client">The connected TCP client whose log data is received.</param>
+    /// <returns>The task, necessary for async methods, it completes when the client disconnects or the task is cancelled.</returns>
     private async Task HandleClientAsync(TcpClient client)
     {
       IPAddress source = (client.Client.RemoteEndPoint as IPEndPoint)?.Address ?? IPAddress.None;
@@ -41,6 +60,10 @@ namespace Syslog_Remote_Store
         catch (OperationCanceledException) { return; }
       }
     }
+
+    /// <summary>
+    /// Provied the logic to stop the network socket and "dispose" of the class.
+    /// </summary>
     public override void Dispose()
     {
       _cancellationTokenSource.Cancel();

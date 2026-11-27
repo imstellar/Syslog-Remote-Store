@@ -11,7 +11,7 @@ namespace Syslog_Remote_Store
   // inside your terminal Developer PowerShell, found in View > Terminal
 
   /// <summary>
-  /// App Class contains most general use app logic - including entry main method.
+  /// App Class contains general app logic including the entry main static method.
   /// </summary>
   internal static class App
   {
@@ -63,9 +63,9 @@ namespace Syslog_Remote_Store
     }
 
     /// <summary>
-    /// Called from LiveView.UpdateView - processes the received log.
+    /// If a new log is available it is updated by this method.
     /// </summary>
-    /// <param name="entry">LogEntry class instance - one specific received log</param>
+    /// <param name="entry">LogEntry class instance - the received log</param>
     /// <param name="view">LiveView class instance - controls Spectre.Console's live view and its functionality</param>
     internal static void ProcessNewLog(LogEntry entry, LiveView view)
     {
@@ -86,7 +86,7 @@ namespace Syslog_Remote_Store
     }
 
     /// <summary>
-    /// Formats a received log before it is used for any displaying is done.
+    /// Formats a received log before it is used for any console output.
     /// </summary>
     /// <param name="log">The received log string</param>
     /// <returns>Formatted log with severity colouring</returns>
@@ -125,9 +125,9 @@ namespace Syslog_Remote_Store
     }
 
     /// <summary>
-    /// Method for getting the correct severity value based on RFC 5424 section 6.2.1.
+    /// Finds the severity value based on RFC 5424 section 6.2.1.
     /// </summary>
-    /// <param name="log">The received log string</param>
+    /// <param name="log">The received log text</param>
     /// <returns>Severity value</returns>
     internal static int GetSeverity(string log)
     {
@@ -139,11 +139,11 @@ namespace Syslog_Remote_Store
     }
 
     /// <summary>
-    /// Checks whether the log should be displayed.
+    /// Passes in the log entry's radio name and severity to the filter check.
     /// </summary>
     /// <param name="logEntry">A log entry instance</param>
     /// <returns>If the filtered entry matches the current filter</returns>
-    internal static bool MatchesFilter(LogEntry logEntry) => MatchesFilter(logEntry.radioName, GetSeverity(logEntry.text));
+    internal static bool MatchesFilter(LogEntry logEntry) { return MatchesFilter(logEntry.radioName, GetSeverity(logEntry.text)); }
 
     /// <summary>
     /// Checks the specified radio name and severity to determine whether the log should be displayed.
@@ -182,7 +182,7 @@ namespace Syslog_Remote_Store
     }
 
     /// <summary>
-    /// Manages filtering menu inside the live view.
+    /// Manages filter menu logic while inside the live view loop.
     /// </summary>
     /// <param name="view">The active live view class instance</param>
     private static void HandleFilterMenu(LiveView view)
@@ -204,7 +204,7 @@ namespace Syslog_Remote_Store
     }
 
     /// <summary>
-    /// Processes user inputs while in the live view.
+    /// Processes user inputs while the live view is running.
     /// </summary>
     /// <param name="view">The active live view class instance</param>
     /// <param name="ctx">Live display context</param>
@@ -224,11 +224,16 @@ namespace Syslog_Remote_Store
       Console.Clear();
     }
 
-    internal static string EnsureFormatting(string data)
+    /// <summary>
+    /// Simple check to ensure each log has a new line at the end for consistency.
+    /// </summary>
+    /// <param name="message">Message string to modify</param>
+    /// <returns>The filtered message with an added new line if necessary</returns>
+    internal static string EnsureFormatting(string message)
     {
-      string newData = data;
+      string newData = message;
 
-      if (!data.EndsWith("\n")) data += "\n";
+      if (!message.EndsWith("\n")) message += "\n";
 
       return newData;
     }

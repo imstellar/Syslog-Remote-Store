@@ -4,11 +4,14 @@ using System.Net.NetworkInformation;
 
 namespace Syslog_Remote_Store
 {
+  /// <summary>
+  /// The static class responsible for managing the networking and log saving part of the app.
+  /// </summary>
   internal static class ConnectionManager
   {
-    // Change values to modify how logs are saved
-    // and how many can be kept in memory
-    // until they are saved and offloaded
+    // Change constant values to modify how logs are saved
+    // and how many can be kept in memory until they get
+    // offloaded to the files (when saving is enabled)
     const int MAX_LOGS_IN_MEMORY = 200;
     const int LOGS_KEPT_IN_MEMORY = 50;
     const string EXPORT_TIME_FORMAT = "yyyyMMddHHmmsss";
