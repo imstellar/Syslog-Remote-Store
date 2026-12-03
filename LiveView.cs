@@ -53,7 +53,7 @@ namespace Syslog_Remote_Store
     /// Called when changing the active filtered view to update logs in the console.
     /// </summary>
     /// <param name="newIndex">The new view's index value</param>
-    /// <param name="ctx">Live view instance (optional)</param>
+    /// <param name="ctx">May be null (will not update the console immediately), Live view instance</param>
     internal void ChangeView(int newIndex, LiveDisplayContext? ctx = null)
     {
       _menuIndex = newIndex;
@@ -66,7 +66,7 @@ namespace Syslog_Remote_Store
     /// <summary>
     /// Returns the live display to the unfiltered view.
     /// </summary>
-    /// <param name="ctx">Live view instance (optional)</param>
+    /// <param name="ctx">May be null (will not update the console immediately), Live view instance</param>
     internal void ReturnView(LiveDisplayContext? ctx = null)
     {
       App.s_filteredRadio = null;
@@ -74,18 +74,33 @@ namespace Syslog_Remote_Store
       ChangeView(0, ctx);
     }
 
+    /// <summary>
+    /// Counts how many logs have been received based on active filters.
+    /// </summary>
+    /// <param name="connection">The listener class with the logs to be counted for.</param>
+    /// <returns>Log count.</returns>
     private static int CountMessages(Connection connection)
     {
+      int returnValue;
       lock (ConnectionManager.s_logHistory)
       {
         if (App.s_filteredRadio == null && App.s_filteredSeverities.Count == 0)
-          return connection.messages.Count + connection.offloadedCounts.Values.Sum();
-
-        int inMemory = ConnectionManager.s_logHistory.Count(entry => entry.connection == connection && App.MatchesFilter(entry));
-        int offloaded = connection.offloadedCounts.Where(count => App.MatchesFilter(count.Key.radioName, count.Key.severity)).Sum(count => count.Value);
-        return inMemory + offloaded;
+        {
+          returnValue = connection.messages.Count + connection.offloadedCounts.Values.Sum();
+        }
+        else
+        {
+          int inMemory = ConnectionManager.s_logHistory.Count(entry => entry.connection == connection && App.MatchesFilter(entry));
+          int offloaded = connection.offloadedCounts.Where(count => App.MatchesFilter(count.Key.radioName, count.Key.severity)).Sum(count => count.Value);
+          returnValue = inMemory + offloaded;
+        }
       }
+      return returnValue;
     }
+
+    /// <summary>
+    /// Updates the the live view content.
+    /// </summary>
     internal void UpdateView()
     {
       _topTable.Rows.Clear();

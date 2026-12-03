@@ -8,6 +8,9 @@ namespace Syslog_Remote_Store
     internal string text;
     internal string radioName;
 
+    /// <summary>
+    /// Class constructor, initialises values when created based on the message and connection context.
+    /// </summary>
     internal LogEntry(long id, IPAddress source, Connection connection, string text)
     {
       this.id = id;
@@ -16,6 +19,12 @@ namespace Syslog_Remote_Store
       this.text = text;
       this.radioName = GetRadioName(text);
     }
+
+    /// <summary>
+    /// Gets the radio name of the log, only used in the Log Entry's constructor when created.
+    /// </summary>
+    /// <param name="text">Log message string.</param>
+    /// <returns>The radio name for this log entry.</returns>
     private static string GetRadioName(string text)
     {
       string returnValue = "Unknown";

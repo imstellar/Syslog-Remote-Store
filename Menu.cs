@@ -19,6 +19,9 @@ namespace Syslog_Remote_Store
     internal static Color s_info_6 = Color.White;
     internal static Color s_debug_7 = Color.Green;
 
+    /// <summary>
+    /// Handles the main menu functionality.
+    /// </summary>
     internal static void RunMainMenu()
     {
       AnsiConsole.MarkupLine($"./ [DarkOrange]Syslog remote store[/] > [Yellow]main[/]\n");
@@ -37,6 +40,10 @@ namespace Syslog_Remote_Store
       s_inMainMenu = false;
       s_prevMenu = "Main Menu";
     }
+
+    /// <summary>
+    /// Directs the user to the next menu.
+    /// </summary>
     internal static void NavigateMenus()
     {
       while (s_nextMenu != "")
@@ -81,6 +88,10 @@ namespace Syslog_Remote_Store
         }
       }
     }
+
+    /// <summary>
+    /// Handles the settings menu functionality.
+    /// </summary>
     internal static void RunOptions()
     {
       AnsiConsole.MarkupLine($"./ [DarkOrange]Syslog remote store[/] > [Yellow]main[/] > [Yellow]options[/]\n");
@@ -100,6 +111,10 @@ namespace Syslog_Remote_Store
 
       Console.Clear();
     }
+
+    /// <summary>
+    /// Handles the IP listening address settings menu.
+    /// </summary>
     internal static void RunChangeListeningAddress()
     {
       AnsiConsole.MarkupLine($"./ [DarkOrange]Syslog remote store[/] > [Yellow]main[/] > [Yellow]options[/] > [Yellow]listening address[/]\n");
@@ -121,6 +136,10 @@ namespace Syslog_Remote_Store
       s_nextMenu = "Options";
       Console.Clear();
     }
+
+    /// <summary>
+    /// Handles the listening protocol settings menu.
+    /// </summary>
     internal static void RunChangeListeningProtocol()
     {
       AnsiConsole.MarkupLine($"./ [DarkOrange]Syslog remote store[/] > [Yellow]main[/] > [Yellow]options[/] > [Yellow]listening protocol[/]\n");
@@ -144,6 +163,10 @@ namespace Syslog_Remote_Store
       s_nextMenu = "Options";
       Console.Clear();
     }
+
+    /// <summary>
+    /// Handles the severity colour scheme settings menu.
+    /// </summary>
     internal static void RunChangeColourScheme()
     {
       AnsiConsole.MarkupLine($"./ [DarkOrange]Syslog remote store[/] > [Yellow]main[/] > [Yellow]options[/] > [Yellow]colour scheme[/]\n");
@@ -243,6 +266,10 @@ namespace Syslog_Remote_Store
         s_nextMenu = "Syslog message severity colour scheme";
       }
     }
+
+    /// <summary>
+    /// Handles the listening port settings menu.
+    /// </summary>
     internal static void RunChangeListeningPort()
     {
       bool configured = false;
@@ -262,6 +289,10 @@ namespace Syslog_Remote_Store
       s_nextMenu = "Options";
       Console.Clear();
     }
+
+    /// <summary>
+    /// Handles the log saving settings menu.
+    /// </summary>
     internal static void RunLogSavingOptions()
     {
       AnsiConsole.MarkupLine($"./ [DarkOrange]Syslog remote store[/] > [Yellow]main[/] > [Yellow]options[/] > [Yellow]log saving[/]\n");
@@ -280,6 +311,13 @@ namespace Syslog_Remote_Store
       s_nextMenu = "Options";
       Console.Clear();
     }
+
+    /// <summary>
+    /// Handles the severity selection settings menu while in the live view.
+    /// </summary>
+    /// <param name="target">Radio name of of active radio.</param>
+    /// <param name="inFilteredView">If the current view has filters active.</param>
+    /// <returns>True if returning to the unfiltered main view.</returns>
     internal static bool SeveritySelection(string target, bool inFilteredView)
     {
       bool returnValue = false;
@@ -325,19 +363,26 @@ namespace Syslog_Remote_Store
       Console.Clear();
       return returnValue;
     }
+
+    /// <summary>
+    /// Handles the radio selection settings menu while in the live view.
+    /// </summary>
+    /// <param name="inFilteredView">If the current view has filters active.</param>
+    /// <returns>True if returning to the unfiltered main view.</returns>
     internal static bool RadioSelection(bool inFilteredView)
     {
+      bool returnValue = false;
       Console.Clear();
       AnsiConsole.MarkupLine($"./ [DarkOrange]Syslog remote store[/] > [Yellow]live view[/] > [Yellow]filter by radio[/]\n");
 
-      const string back = "Back to live view";
-      const string unfiltered = "Return to main unfiltered view";
+      const string BACK = "Back to live view";
+      const string UNFILTERED = "Return to main unfiltered view";
 
       string[] sources = ConnectionManager.GetSources();
       if (sources.Length == 0) AnsiConsole.MarkupLine("[Gray]No radios have sent any messages yet[/]\n");
 
-      List<string> choices = new List<string> { back };
-      if (inFilteredView) choices.Add(unfiltered);
+      List<string> choices = new List<string> { BACK };
+      if (inFilteredView) choices.Add(UNFILTERED);
       choices.AddRange(sources);
 
       string choice = AnsiConsole.Prompt(
@@ -347,10 +392,14 @@ namespace Syslog_Remote_Store
           .AddChoices(choices));
 
       Console.Clear();
-      if (choice == unfiltered) return true;
-      if (choice != back) App.s_filteredRadio = choice;
-      return false;
+      if (choice == UNFILTERED) returnValue = true;
+      if (choice != BACK) App.s_filteredRadio = choice;
+      return returnValue;
     }
+
+    /// <summary>
+    /// Handles the log exporting menu.
+    /// </summary>
     internal static void RunExportLogs()
     {
       Console.Clear();
